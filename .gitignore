@@ -1,0 +1,9 @@
+/.cache
+/.vscode
+/.clangd
+/build
+/install
+/graphviz
+
+/tags
+/compile_commands.json

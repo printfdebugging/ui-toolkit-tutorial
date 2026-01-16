@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 4.0)
+
+project(betterNotepad
+    VERSION         "0.0.1.1"
+    DESCRIPTION     "Cross Platform Notepad, but better"
+    HOMEPAGE_URL    "https://codeberg.org/printfdebugging/better-notepad"
+    LANGUAGES       "C"
+)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_BUILD_TYPE Debug)
+set(APPLICATION "executable")
+
+# source
+add_executable(${APPLICATION}
+    source/main.c
+)
+
+target_include_directories(${APPLICATION}
+    PUBLIC include
+)
+
+target_link_libraries(${APPLICATION} PUBLIC
+    m
+)
