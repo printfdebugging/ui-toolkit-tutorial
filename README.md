@@ -1,4 +1,4 @@
-# better-notepad
+# notes
 
 
 ## Our average text editors can't replace physical journals
