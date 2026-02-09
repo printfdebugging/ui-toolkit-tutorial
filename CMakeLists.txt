@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 4.0)
 
 project(betterNotepad
     VERSION         "0.0.1.1"
-    DESCRIPTION     "Cross Platform Notepad, but better"
-    HOMEPAGE_URL    "https://codeberg.org/printfdebugging/better-notepad"
+    DESCRIPTION     "Physical notebook like notes on the terminal"
+    HOMEPAGE_URL    "https://codeberg.org/printfdebugging/notes"
     LANGUAGES       "C"
 )
 
