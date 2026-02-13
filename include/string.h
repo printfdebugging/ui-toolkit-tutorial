@@ -1,9 +1,9 @@
 #ifndef STRING_H
 #define STRING_H
 
-typedef struct String {
+struct string {
     char *data;
-    int size;
-} String;
+    int   size;
+};
 
 #endif

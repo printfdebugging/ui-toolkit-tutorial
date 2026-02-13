@@ -2,8 +2,8 @@
 
 #include <stdlib.h>
 
-Arena *arenaCreate(uint64_t size) {
-    Arena *arena = malloc(sizeof(struct Arena));
+struct arena *arena_create(uint64_t size) {
+    struct arena *arena = malloc(sizeof(struct arena));
     if (!arena)
         return NULL;
 
@@ -11,20 +11,20 @@ Arena *arenaCreate(uint64_t size) {
     if (!arena->base)
         return NULL;
 
-    arena->current = arena->base;
+    arena->current  = arena->base;
     arena->capacity = size;
     return arena;
 }
 
-void *arenaAllocate(uint64_t size) {
+void *arena_allocate(uint64_t size) {
     return NULL;
 }
 
-void arenaReset(Arena *arena) {
+void arena_reset(struct arena *arena) {
     arena->current = arena->base;
 }
 
-void arenaDestroy(Arena *arena) {
+void arena_destroy(struct arena *arena) {
     free(arena->base);
     free(arena);
 }
