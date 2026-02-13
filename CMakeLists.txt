@@ -15,6 +15,9 @@ set(APPLICATION "executable")
 # source
 add_executable(${APPLICATION}
     source/main.c
+    source/arena.c
+    source/string.c
+    source/rope.c
 )
 
 target_include_directories(${APPLICATION}
