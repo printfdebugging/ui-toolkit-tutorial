@@ -11,7 +11,7 @@ AlwaysBreakAfterReturnType: None
 AlwaysBreakTemplateDeclarations: Yes
 BinPackArguments: false
 BinPackParameters: AlwaysOnePerLine
-BreakBeforeBraces: Attach
+BreakBeforeBraces: Linux
 ColumnLimit: 0
 ExperimentalAutoDetectBinPacking: false
 IndentCaseLabels: true
