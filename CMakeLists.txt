@@ -15,10 +15,13 @@ set(APPLICATION "executable")
 # source
 add_executable(${APPLICATION}
     source/main.c
-    source/arena.c
-    source/string.c
-    source/rope.c
+    source/helpers.c
+    source/platfrom.c
 )
+
+# target_compile_options(${APPLICATION} PUBLIC
+#     -fsanitize=address
+# )
 
 target_include_directories(${APPLICATION}
     PUBLIC include
