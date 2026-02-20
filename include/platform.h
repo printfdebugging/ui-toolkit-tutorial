@@ -16,7 +16,6 @@
 #endif
 
 #ifdef PLATFORM_LINUX
-#define Window X11Window
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
@@ -32,7 +31,7 @@ struct window {
     bool tracking_leave;
 #endif
 #ifdef PLATFORM_LINUX
-    X11Window window;
+    Window window;
     XImage *image;
 #endif
 };

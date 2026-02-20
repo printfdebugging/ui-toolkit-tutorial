@@ -16,7 +16,7 @@ set(APPLICATION "executable")
 add_executable(${APPLICATION}
     source/main.c
     source/helpers.c
-    source/platfrom.c
+    source/platform.c
 )
 
 # target_compile_options(${APPLICATION} PUBLIC
@@ -29,4 +29,5 @@ target_include_directories(${APPLICATION}
 
 target_link_libraries(${APPLICATION} PUBLIC
     m
+    X11
 )
