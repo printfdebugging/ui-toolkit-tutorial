@@ -15,8 +15,6 @@ set(APPLICATION "executable")
 # source
 add_executable(${APPLICATION}
     source/main.c
-    source/helpers.c
-    source/platform.c
 )
 
 # target_compile_options(${APPLICATION} PUBLIC
