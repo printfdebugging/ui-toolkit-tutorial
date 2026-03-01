@@ -35,8 +35,8 @@ int bmessage(struct element *element, enum message message, int di, void *dp) {
     switch (message) {
         case MESSAGE_LAYOUT:
             fprintf(stderr, "layout 'b' with bounds (%d->%d;%d->%d)\n", bounds.left, bounds.right, bounds.top, bounds.bottom);
-            element_move(c, rectangle_make(bounds.left + 40, bounds.right - 40, bounds.top + 40, bounds.bottom - 40), false);
-            element_move(d, rectangle_make(bounds.right + 40, bounds.right - 40, bounds.top + 40, bounds.bottom - 40), false);
+            element_move(c, rectangle_make(bounds.left + 20, bounds.left + 40, bounds.top + 40, bounds.bottom - 40), false);
+            element_move(d, rectangle_make(bounds.right - 40, bounds.right - 20, bounds.top + 40, bounds.bottom - 40), false);
             break;
         case MESSAGE_PAINT:
             draw_block((struct painter *) dp, bounds, 0xDDDDE0);

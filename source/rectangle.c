@@ -19,7 +19,7 @@ struct rectangle rectangle_intersection(struct rectangle first, struct rectangle
     if (first.top < second.top)
         rectangle.top = second.top;
     if (first.left < second.left)
-        rectangle.top = second.left;
+        rectangle.left = second.left;
     if (first.right > second.right)
         rectangle.right = second.right;
     if (first.bottom > second.bottom)
