@@ -1,0 +1,70 @@
+#ifndef PLATFORM_H
+#define PLATFORM_H
+
+#if defined(__linux__)
+#define PLATFORM_LINUX 1
+#elif defined(WIN32)
+#define PLATFOROM_WIN32 1
+#endif
+
+#ifdef PLATFORM_WIN32
+#define Rectangle W32Rectangle
+#include <windows.h>
+#undef Rectangle
+#endif
+
+#ifdef PLATFORM_LINUX
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/Xatom.h>
+#include <X11/cursorfont.h>
+#endif
+
+#include <stdint.h>
+#include "element.h"
+
+struct painter {
+    struct rectangle clip;
+    uint32_t *bits;
+    int width, height;
+};
+
+struct window {
+    struct element element;
+    uint32_t *bits;
+    int width;
+    int height;
+    struct rectangle update_region;
+#ifdef PLATFORM_WIN32
+    HWND hwnd;
+    bool tracking_leave;
+#endif
+#ifdef PLATFORM_LINUX
+    Window window;
+    XImage *image;
+#endif
+};
+
+struct global_state {
+    struct window **windows;
+    uint64_t window_count;
+#ifdef PLATFORM_LINUX
+    Display *display;
+    Visual *visual;
+    Atom window_closed_id;
+#endif
+};
+
+extern struct global_state global;
+
+struct window *window_create(const char *title, int width, int height);
+
+void platform_initialize();
+void update();
+void draw_block(struct painter *painter, struct rectangle rectangle, uint32_t color);
+void window_end_paint(struct window *window, struct painter *painter);
+
+int window_message(struct element *element, enum message message, int di, void *dp);
+int message_loop();
+
+#endif

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 4.0)
 
-project(betterNotepad
+project(notes
     VERSION         "0.0.1.1"
-    DESCRIPTION     "Physical notebook like notes on the terminal"
+    DESCRIPTION     "notes"
     HOMEPAGE_URL    "https://codeberg.org/printfdebugging/notes"
     LANGUAGES       "C"
 )
@@ -15,6 +15,9 @@ set(APPLICATION "executable")
 # source
 add_executable(${APPLICATION}
     source/main.c
+    source/element.c
+    source/platform.c
+    source/rectangle.c
 )
 
 # target_compile_options(${APPLICATION} PUBLIC

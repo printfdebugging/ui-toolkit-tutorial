@@ -1,0 +1,40 @@
+#ifndef ELEMENT_H
+#define ELEMENT_H
+
+#include <stdint.h>
+#include <stdlib.h>
+
+#include "rectangle.h"
+
+struct element;
+struct painter;
+
+enum message {
+    MESSAGE_LAYOUT,
+    MESSAGE_PAINT,
+    MESSAGE_USER,
+};
+
+typedef int (*message_handler)(struct element *element, enum message message, int di, void *dp);
+
+struct element {
+    uint32_t flags;
+    uint32_t child_count;
+    struct rectangle bounds;
+    struct rectangle clip;
+    struct element *parent;
+    struct element **children;
+    struct window *window;
+    message_handler class_message_handler;
+    message_handler user_message_handler;
+    void *context;
+};
+
+struct element *element_create(size_t bytes, struct element *parent, uint32_t flags, message_handler handler);
+int element_message(struct element *element, enum message message, int di, void *dp);
+int element_empty_message_handler(struct element *element, enum message message, int di, void *dp);
+void element_move(struct element *element, struct rectangle bounds, bool always_layout);
+void element_paint(struct element *element, struct painter *painter);
+void element_repaint(struct element *element, struct rectangle *region);
+
+#endif
