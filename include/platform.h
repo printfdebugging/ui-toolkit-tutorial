@@ -62,7 +62,11 @@ struct window *window_create(const char *title, int width, int height);
 void platform_initialize();
 void update();
 void draw_block(struct painter *painter, struct rectangle rectangle, uint32_t color);
+void draw_rectangle(struct painter *painter, struct rectangle r, uint32_t color, uint32_t border_color);
+void draw_string(struct painter *painter, struct rectangle bounds, const char *string, size_t bytes, uint32_t color, bool center_align);
 void window_end_paint(struct window *window, struct painter *painter);
+
+void string_copy(char **destination, size_t *destination_bytes, const char *source, ptrdiff_t source_bytes);
 
 int window_message(struct element *element, enum message message, int di, void *dp);
 int message_loop();
