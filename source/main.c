@@ -1,42 +1,46 @@
-#include <stdio.h>
 #include <string.h>
+#include <stdio.h>
 
 #include "rectangle.h"
 #include "platform.h"
 
 struct global_state global;
 
-int element_msg(struct element *element, enum message message, int di, void *dp) {
-    (void) di;
-    switch (message) {
-        case MESSAGE_LAYOUT: {
-        } break;
-        case MESSAGE_PAINT: {
-            draw_block((struct painter *) dp, element->bounds, 0xFFCCFF);
-            for (int i = 0; i < 5; i++)
-                for (int j = 0; j < 5; j++)
-                    draw_rectangle((struct painter *) dp, rectangle_make(20 + j * 30, 40 + j * 30, 20 + i * 30, 40 + i * 30), 0xFFFFFF, 0x000000);
+struct element *parentelement, *childelement;
 
-            const char *message = "Hello, world!";
-
-            for (int i = -2; i <= 2; i++) {
-                for (int j = -2; j <= 2; j++) {
-                    struct rectangle rectangle = rectangle_make(element->bounds.left - j, element->bounds.right - j, element->bounds.top - i, element->bounds.bottom - i);
-                    draw_string((struct painter *) dp, rectangle, message, strlen(message), 0xffffff, true);
-                }
-            }
-
-            draw_string((struct painter *) dp, element->bounds, message, strlen(message), 0x000000, true);
-
-        } break;
-        case MESSAGE_USER: {
-        } break;
+int parentelementmessage(struct element *element, enum message message, int di, void *dp) {
+    if (message == MESSAGE_PAINT) {
+        draw_block((struct painter *) dp, element->bounds, 0xffccff);
+    } else if (message == MESSAGE_LAYOUT) {
+        fprintf(stderr, "layout parent with bounds (%d->%d;%d->%d)\n", element->bounds.left, element->bounds.right, element->bounds.top, element->bounds.bottom);
+        element_move(childelement, rectangle_make(50, 100, 50, 100), false);
+    } else if (message == MESSAGE_MOUSE_MOVE) {
+        fprintf(stderr, "mouse move over parent at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
+    } else if (message == MESSAGE_UPDATE) {
+        fprintf(stderr, "update parent %d\n", di);
     }
+
+    return 0;
+}
+
+int childelementmessage(struct element *element, enum message message, int di, void *dp) {
+    if (message == MESSAGE_PAINT) {
+        draw_block((struct painter *) dp, element->bounds, 0x444444);
+    } else if (message == MESSAGE_LAYOUT) {
+        fprintf(stderr, "layout child with bounds (%d->%d;%d->%d)\n", element->bounds.left, element->bounds.right, element->bounds.top, element->bounds.bottom);
+    } else if (message == MESSAGE_MOUSE_MOVE) {
+        fprintf(stderr, "mouse move over child at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
+    } else if (message == MESSAGE_UPDATE) {
+        fprintf(stderr, "update child %d\n", di);
+    }
+
+    return 0;
 }
 
 int main() {
     platform_initialize();
-    struct window *window = window_create("Hello, World", 640, 480);
-    element_create(sizeof(struct element), &window->element, 0, element_msg);
+    struct window *window = window_create("hello, world", 300, 200);
+    parentelement = element_create(sizeof(struct element), &window->element, 0, parentelementmessage);
+    childelement = element_create(sizeof(struct element), parentelement, 0, childelementmessage);
     return message_loop();
 }

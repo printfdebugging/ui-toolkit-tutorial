@@ -1,6 +1,8 @@
 #include <string.h>
+#include <stdio.h>
 
 #include "platform.h"
+#include "element.h"
 #include "rectangle.h"
 
 void update() {
@@ -179,6 +181,22 @@ void window_end_paint(struct window *window, struct painter *painter) {
     );
 }
 
+#define UPDATE_HOVERED (1)
+
+void window_input_event(struct window *window, enum message message, int di, void *dp) {
+    struct element *hovered = element_findby_point(&window->element, window->cursor_xpos, window->cursor_ypos);
+    if (message == MESSAGE_MOUSE_MOVE) {
+        element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+    }
+    if (hovered != window->hovered) {
+        struct element *previous = window->hovered;
+        window->hovered = hovered;
+        element_message(previous, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+        element_message(window->hovered, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+    }
+    update();
+}
+
 int message_loop() {
     update();
     while (true) {
@@ -186,10 +204,13 @@ int message_loop() {
         XNextEvent(global.display, &event);
         if (event.type == ClientMessage && (Atom) event.xclient.data.l[0] == global.window_closed_id) {
             return 0;
+        } else if (event.type == Expose) {
+            struct window *window = __find_window(event.xconfigure.window);
+            if (!window) continue;
+            XPutImage(global.display, window->window, DefaultGC(global.display, 0), window->image, 0, 0, 0, 0, window->width, window->height);
         } else if (event.type == ConfigureNotify) {
             struct window *window = __find_window(event.xconfigure.window);
             if (!window) continue;
-
             if (window->width != event.xconfigure.width || window->height != event.xconfigure.height) {
                 window->width = event.xconfigure.width;
                 window->height = event.xconfigure.height;
@@ -203,6 +224,18 @@ int message_loop() {
                 element_message(&window->element, MESSAGE_LAYOUT, 0, 0);
                 update();
             }
+        } else if (event.type == MotionNotify) {
+            struct window *window = __find_window(event.xconfigure.window);
+            if (!window) continue;
+            window->cursor_xpos = event.xmotion.x;
+            window->cursor_ypos = event.xmotion.y;
+            window_input_event(window, MESSAGE_MOUSE_MOVE, 0, 0);
+        } else if (event.type == LeaveNotify) {
+            struct window *window = __find_window(event.xconfigure.window);
+            if (!window) continue;
+            window->cursor_xpos = -1;
+            window->cursor_ypos = -1;
+            window_input_event(window, MESSAGE_MOUSE_MOVE, 0, 0);
         }
     }
 }

@@ -15,6 +15,13 @@ struct element *element_create(size_t bytes, struct element *parent, uint32_t fl
     return element;
 }
 
+struct element *element_findby_point(struct element *element, int x, int y) {
+    for (uintptr_t i = 0; i < element->child_count; ++i)
+        if (rectangle_contains(element->children[i]->clip, x, y))
+            return element_findby_point(element->children[i], x, y);
+    return element;
+}
+
 int element_empty_message_handler(struct element *element, enum message message, int di, void *dp) {
     return 0;
 }

@@ -31,9 +31,12 @@ struct painter {
 
 struct window {
     struct element element;
+    struct element *hovered;
     uint32_t *bits;
     int width;
     int height;
+    int cursor_xpos;
+    int cursor_ypos;
     struct rectangle update_region;
 #ifdef PLATFORM_WIN32
     HWND hwnd;
@@ -65,6 +68,7 @@ void draw_block(struct painter *painter, struct rectangle rectangle, uint32_t co
 void draw_rectangle(struct painter *painter, struct rectangle r, uint32_t color, uint32_t border_color);
 void draw_string(struct painter *painter, struct rectangle bounds, const char *string, size_t bytes, uint32_t color, bool center_align);
 void window_end_paint(struct window *window, struct painter *painter);
+void window_input_event(struct window *window, enum message message, int di, void *dp);
 
 void string_copy(char **destination, size_t *destination_bytes, const char *source, ptrdiff_t source_bytes);
 
