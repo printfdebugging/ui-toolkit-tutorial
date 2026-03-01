@@ -150,6 +150,7 @@ void platform_initialize() {
 struct window *window_create(const char *title, int width, int height) {
     /* this is C my friend. since  struct window has struct element as the first member, this create_element call is legal. */
     struct window *window = (struct window *) element_create(sizeof(struct window), NULL, 0, window_message);
+    window->hovered = &window->element;
     window->element.window = window;
     global.window_count++;
     global.windows = realloc(global.windows, sizeof(struct window *) * global.window_count);
@@ -205,7 +206,7 @@ int message_loop() {
         if (event.type == ClientMessage && (Atom) event.xclient.data.l[0] == global.window_closed_id) {
             return 0;
         } else if (event.type == Expose) {
-            struct window *window = __find_window(event.xconfigure.window);
+            struct window *window = __find_window(event.xexpose.window);
             if (!window) continue;
             XPutImage(global.display, window->window, DefaultGC(global.display, 0), window->image, 0, 0, 0, 0, window->width, window->height);
         } else if (event.type == ConfigureNotify) {
@@ -225,13 +226,13 @@ int message_loop() {
                 update();
             }
         } else if (event.type == MotionNotify) {
-            struct window *window = __find_window(event.xconfigure.window);
+            struct window *window = __find_window(event.xmotion.window);
             if (!window) continue;
             window->cursor_xpos = event.xmotion.x;
             window->cursor_ypos = event.xmotion.y;
             window_input_event(window, MESSAGE_MOUSE_MOVE, 0, 0);
         } else if (event.type == LeaveNotify) {
-            struct window *window = __find_window(event.xconfigure.window);
+            struct window *window = __find_window(event.xcrossing.window);
             if (!window) continue;
             window->cursor_xpos = -1;
             window->cursor_ypos = -1;
