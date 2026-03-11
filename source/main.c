@@ -18,6 +18,24 @@ int parentelementmessage(struct element *element, enum message message, int di, 
         fprintf(stderr, "mouse move over parent at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
     } else if (message == MESSAGE_UPDATE) {
         fprintf(stderr, "update parent %d\n", di);
+    } else if (message == MESSAGE_MOUSE_DRAG) {
+        fprintf(stderr, "mouse drag at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
+    } else if (message == MESSAGE_UPDATE) {
+        fprintf(stderr, "update %d\n", di);
+    } else if (message == MESSAGE_LEFT_DOWN) {
+        fprintf(stderr, "left down\n");
+    } else if (message == MESSAGE_RIGHT_DOWN) {
+        fprintf(stderr, "right down\n");
+    } else if (message == MESSAGE_MIDDLE_DOWN) {
+        fprintf(stderr, "middle down\n");
+    } else if (message == MESSAGE_LEFT_UP) {
+        fprintf(stderr, "left up\n");
+    } else if (message == MESSAGE_RIGHT_UP) {
+        fprintf(stderr, "right up\n");
+    } else if (message == MESSAGE_MIDDLE_UP) {
+        fprintf(stderr, "middle up\n");
+    } else if (message == MESSAGE_CLICKED) {
+        fprintf(stderr, "clicked\n");
     }
 
     return 0;

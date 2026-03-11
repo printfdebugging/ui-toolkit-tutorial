@@ -183,19 +183,67 @@ void window_end_paint(struct window *window, struct painter *painter) {
 }
 
 #define UPDATE_HOVERED (1)
+#define UPDATE_PRESSED (2)
 
 void window_input_event(struct window *window, enum message message, int di, void *dp) {
-    struct element *hovered = element_findby_point(&window->element, window->cursor_xpos, window->cursor_ypos);
-    if (message == MESSAGE_MOUSE_MOVE) {
-        element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+    if (window->pressed) {
+        if (message == MESSAGE_MOUSE_MOVE) {
+            element_message(window->pressed, MESSAGE_MOUSE_DRAG, di, dp);
+        } else if (message == MESSAGE_LEFT_UP && window->pressed_button == 1) {
+            if (window->hovered == window->pressed) {
+                element_message(window->pressed, MESSAGE_LEFT_UP, di, dp);
+            }
+            element_message(window->pressed, MESSAGE_LEFT_UP, di, dp);
+            window_set_pressed(window, NULL, 1);
+        } else if (message == MESSAGE_MIDDLE_UP && window->pressed_button == 2) {
+            element_message(window->pressed, MESSAGE_MIDDLE_UP, di, dp);
+            window_set_pressed(window, NULL, 2);
+        } else if (message == MESSAGE_RIGHT_UP && window->pressed_button == 3) {
+            element_message(window->pressed, MESSAGE_RIGHT_UP, di, dp);
+            window_set_pressed(window, NULL, 3);
+        }
     }
-    if (hovered != window->hovered) {
-        struct element *previous = window->hovered;
-        window->hovered = hovered;
-        element_message(previous, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
-        element_message(window->hovered, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+
+    if (window->pressed) {
+        bool inside = rectangle_contains(window->pressed->clip, window->cursor_xpos, window->cursor_ypos);
+        if (inside && window->hovered == &window->element) {
+            window->hovered = window->pressed;
+            element_message(window->pressed, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+        } else if (!inside && window->hovered == &window->element) {
+            window->hovered = &window->element;
+            element_message(window->pressed, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+        }
+    } else { /* no element is pressed. find the element we are hovering over. */
+        struct element *hovered = element_findby_point(&window->element, window->cursor_xpos, window->cursor_ypos);
+        if (message == MESSAGE_MOUSE_MOVE) {
+            element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+        } else if (message == MESSAGE_LEFT_DOWN) {
+            window_set_pressed(window, hovered, 1);
+            element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+        } else if (message == MESSAGE_MIDDLE_DOWN) {
+            window_set_pressed(window, hovered, 2);
+            element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+        } else if (message == MESSAGE_RIGHT_DOWN) {
+            window_set_pressed(window, hovered, 3);
+            element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
+        }
+
+        if (hovered != window->hovered) {
+            struct element *previous = window->hovered;
+            window->hovered = hovered;
+            element_message(previous, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+            element_message(window->hovered, MESSAGE_UPDATE, UPDATE_HOVERED, 0);
+        }
     }
     update();
+}
+
+void window_set_pressed(struct window *window, struct element *element, int button) {
+    struct element *previous = window->pressed;
+    window->pressed = element;
+    window->pressed_button = button;
+    if (previous) element_message(previous, MESSAGE_UPDATE, UPDATE_PRESSED, 0);
+    if (element) element_message(element, MESSAGE_UPDATE, UPDATE_PRESSED, 0);
 }
 
 int message_loop() {
@@ -237,6 +285,14 @@ int message_loop() {
             window->cursor_xpos = -1;
             window->cursor_ypos = -1;
             window_input_event(window, MESSAGE_MOUSE_MOVE, 0, 0);
+        } else if (event.type == ButtonPress || event.type == ButtonRelease) {
+            struct window *window = __find_window(event.xbutton.window);
+            if (!window) continue;
+            window->cursor_xpos = event.xbutton.x;
+            window->cursor_ypos = event.xbutton.y;
+            if (event.xbutton.button >= 1 && event.xbutton.button <= 3) {
+                window_input_event(window, (enum message)((event.type == ButtonPress ? MESSAGE_LEFT_DOWN : MESSAGE_LEFT_UP) + event.xbutton.button * 2 - 2), 0, 0);
+            }
         }
     }
 }
