@@ -24,6 +24,8 @@ enum message {
     MESSAGE_MOUSE_DRAG,
     MESSAGE_CLICKED,
 
+    MESSAGE_BUTTON_GET_COLOR,
+
     MESSAGE_USER,
 };
 

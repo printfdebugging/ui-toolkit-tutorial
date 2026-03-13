@@ -101,7 +101,7 @@ void draw_string(struct painter *painter, struct rectangle bounds, const char *s
 
     int x = bounds.left;
     int y = (bounds.top + bounds.bottom - GLYPH_HEIGHT) / 2;
-    if (center_align) x += (bounds.right - bounds.left - bytes * GLYPH_HEIGHT) / 2;
+    if (center_align) x += (bounds.right - bounds.left - bytes * GLYPH_WIDTH) / 2;
 
     for (uintptr_t i = 0; i < bytes; ++i) {
         uint8_t c = string[i];
@@ -191,7 +191,7 @@ void window_input_event(struct window *window, enum message message, int di, voi
             element_message(window->pressed, MESSAGE_MOUSE_DRAG, di, dp);
         } else if (message == MESSAGE_LEFT_UP && window->pressed_button == 1) {
             if (window->hovered == window->pressed) {
-                element_message(window->pressed, MESSAGE_LEFT_UP, di, dp);
+                element_message(window->pressed, MESSAGE_CLICKED, di, dp);
             }
             element_message(window->pressed, MESSAGE_LEFT_UP, di, dp);
             window_set_pressed(window, NULL, 1);

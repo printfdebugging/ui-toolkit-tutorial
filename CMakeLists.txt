@@ -18,6 +18,8 @@ set(APPLICATION "executable")
 add_executable(${APPLICATION}
     source/main.c
     source/element.c
+    source/button.c
+    source/label.c
     source/platform.c
     source/rectangle.c
 )

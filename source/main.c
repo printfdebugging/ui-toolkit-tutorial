@@ -1,64 +1,52 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "rectangle.h"
+#include "button.h"
+#include "label.h"
 #include "platform.h"
 
 struct global_state global;
 
-struct element *parentelement, *childelement;
+struct button *button;
+struct label *label;
+int counter = 0;
 
-int parentelementmessage(struct element *element, enum message message, int di, void *dp) {
-    if (message == MESSAGE_PAINT) {
-        draw_block((struct painter *) dp, element->bounds, 0xffccff);
-    } else if (message == MESSAGE_LAYOUT) {
-        fprintf(stderr, "layout parent with bounds (%d->%d;%d->%d)\n", element->bounds.left, element->bounds.right, element->bounds.top, element->bounds.bottom);
-        element_move(childelement, rectangle_make(50, 100, 50, 100), false);
-    } else if (message == MESSAGE_MOUSE_MOVE) {
-        fprintf(stderr, "mouse move over parent at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
-    } else if (message == MESSAGE_UPDATE) {
-        fprintf(stderr, "update parent %d\n", di);
-    } else if (message == MESSAGE_MOUSE_DRAG) {
-        fprintf(stderr, "mouse drag at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
-    } else if (message == MESSAGE_UPDATE) {
-        fprintf(stderr, "update %d\n", di);
-    } else if (message == MESSAGE_LEFT_DOWN) {
-        fprintf(stderr, "left down\n");
-    } else if (message == MESSAGE_RIGHT_DOWN) {
-        fprintf(stderr, "right down\n");
-    } else if (message == MESSAGE_MIDDLE_DOWN) {
-        fprintf(stderr, "middle down\n");
-    } else if (message == MESSAGE_LEFT_UP) {
-        fprintf(stderr, "left up\n");
-    } else if (message == MESSAGE_RIGHT_UP) {
-        fprintf(stderr, "right up\n");
-    } else if (message == MESSAGE_MIDDLE_UP) {
-        fprintf(stderr, "middle up\n");
-    } else if (message == MESSAGE_CLICKED) {
-        fprintf(stderr, "clicked\n");
+void update_label() {
+    char buffer[50];
+    snprintf(buffer, sizeof(buffer), "click count: %d", counter);
+    label_set_content(label, buffer, -1);
+    element_repaint(&label->element, NULL);
+}
+
+int custom_button_message(struct element *element, enum message message, int di, void *dp) {
+    if (message == MESSAGE_CLICKED) {
+        ++counter;
+        update_label();
     }
 
     return 0;
 }
 
-int childelementmessage(struct element *element, enum message message, int di, void *dp) {
-    if (message == MESSAGE_PAINT) {
-        draw_block((struct painter *) dp, element->bounds, 0x444444);
-    } else if (message == MESSAGE_LAYOUT) {
-        fprintf(stderr, "layout child with bounds (%d->%d;%d->%d)\n", element->bounds.left, element->bounds.right, element->bounds.top, element->bounds.bottom);
-    } else if (message == MESSAGE_MOUSE_MOVE) {
-        fprintf(stderr, "mouse move over child at (%d,%d)\n", element->window->cursor_xpos, element->window->cursor_ypos);
-    } else if (message == MESSAGE_UPDATE) {
-        fprintf(stderr, "update child %d\n", di);
+int layout_element_message(struct element *element, enum message message, int di, void *dp) {
+    (void) di;
+    if (message == MESSAGE_LAYOUT) {
+        element_move(&button->element, rectangle_make(10, 200, 10, 40), false);
+        element_move(&label->element, rectangle_make(10, element->bounds.right - 10, 50, 90), false);
+    } else if (message == MESSAGE_PAINT) {
+        draw_block((struct painter *) dp, element->bounds, 0xFFCCFF);
     }
-
     return 0;
 }
 
 int main() {
     platform_initialize();
     struct window *window = window_create("hello, world", 300, 200);
-    parentelement = element_create(sizeof(struct element), &window->element, 0, parentelementmessage);
-    childelement = element_create(sizeof(struct element), parentelement, 0, childelementmessage);
+    struct element *element = element_create(sizeof(struct element), &window->element, 0, layout_element_message);
+    button = button_create(element, 0, "increment counter", -1);
+    button->element.user_message_handler = custom_button_message;
+    label = label_create(element, LABEL_CENTER, NULL, 0);
+
+    update_label();
+
     return message_loop();
 }
