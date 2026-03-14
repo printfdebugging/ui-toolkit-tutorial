@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 4.0)
 
-project(notes
+project(toolkit
     VERSION         "0.0.1.1"
     DESCRIPTION     "custom widget toolkit"
     HOMEPAGE_URL    "https://codeberg.org/printfdebugging/toolkit"
@@ -13,6 +13,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_BUILD_TYPE Debug)
 set(PROJECT_ASSETS_DIR "${PROJECT_NAME}/assets/")
 set(APPLICATION "executable")
+
+# libraries
+add_subdirectory(cmake/stb)
 
 # source
 add_executable(${APPLICATION}
@@ -31,6 +34,7 @@ target_include_directories(${APPLICATION}
 
 target_link_libraries(${APPLICATION} PUBLIC
     m
+    stb
     X11
 )
 
