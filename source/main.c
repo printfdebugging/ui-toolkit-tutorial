@@ -7,15 +7,15 @@
 #include <stdio.h>
 
 int count;
-struct label *countlabel;
 struct panel *container;
-struct panel *row;
 
-struct button *increment_button;
-struct button *decrement_button;
+int button_disabled_message(struct element *element, enum message message, int di, void *dp) {
+    if (message == MESSAGE_BUTTON_GET_COLOR) {
+        *(uint32_t *) dp = 0xCCCCCC;
+    }
+    return 0;
+}
 
-int decrement_button_message(struct element *element, enum message message, int di, void *dp);
-int increment_button_message(struct element *element, enum message message, int di, void *dp);
 void populate();
 
 #ifdef PLATFORM_WIN32
@@ -36,62 +36,22 @@ int main() {
     return message_loop();
 }
 
-int increment_button_message(struct element *element, enum message message, int di, void *dp) {
-    if (message == MESSAGE_BUTTON_GET_COLOR) {
-        if (count == 10) {
-            *(uint32_t *) dp = 0xCCCCCC;
-        } else {
-        }
-    } else if (message == MESSAGE_CLICKED) {
-        if (count < 10) {
-            ++count;
-            char buffer[64];
-            snprintf(buffer, sizeof(buffer), "Count: %d", count);
-            label_set_content(countlabel, buffer, -1);
-            element_repaint(&increment_button->element, NULL);
-            element_repaint(&decrement_button->element, NULL);
-            element_repaint(&countlabel->element, NULL);
-        }
-    }
-    return 0;
-}
-
-int decrement_button_message(struct element *element, enum message message, int di, void *dp) {
-    if (message == MESSAGE_BUTTON_GET_COLOR) {
-        if (count == 0) {
-            *(uint32_t *) dp = 0xCCCCCC;
-        } else {
-        }
-    } else if (message == MESSAGE_CLICKED) {
-        if (count > 0) {
-            --count;
-            char buffer[64];
-            snprintf(buffer, sizeof(buffer), "Count: %d", count);
-            label_set_content(countlabel, buffer, -1);
-            element_repaint(&increment_button->element, NULL);
-            element_repaint(&decrement_button->element, NULL);
-            element_repaint(&countlabel->element, NULL);
-        }
-    }
-    return 0;
-}
-
 void populate() {
     for (uintptr_t i = 0; i < container->element.child_count; ++i)
         element_destroy(container->element.children[i]);
 
     {
-        row = panel_create(&container->element, PANEL_HORIZONTAL | ELEMENT_H_FILL);
+        struct panel *row = panel_create(&container->element, PANEL_HORIZONTAL | ELEMENT_H_FILL);
 
-        decrement_button = button_create(&row->element, 0, "-", -1);
-        decrement_button->element.user_message_handler = decrement_button_message;
+        struct button *decrement_button = button_create(&row->element, 0, "-", -1);
+        if (count == 0) decrement_button->element.user_message_handler = button_disabled_message;
 
         char buffer[64];
         snprintf(buffer, sizeof(buffer), "Count: %d", count);
-        countlabel = label_create(&row->element, ELEMENT_H_FILL | LABEL_CENTER, buffer, -1);
+        label_create(&row->element, ELEMENT_H_FILL | LABEL_CENTER, buffer, -1);
 
-        increment_button = button_create(&row->element, 0, "+", -1);
-        increment_button->element.user_message_handler = increment_button_message;
+        struct button *increment_button = button_create(&row->element, 0, "+", -1);
+        if (count == 10) increment_button->element.user_message_handler = button_disabled_message;
     }
 
     element_message(&container->element, MESSAGE_LAYOUT, 0, 0);
