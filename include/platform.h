@@ -50,7 +50,7 @@ struct window {
 #endif
 };
 
-struct global_state {
+struct toolkit {
     struct window **windows;
     uint64_t window_count;
 #ifdef PLATFORM_LINUX
@@ -63,7 +63,7 @@ struct global_state {
 #define GLYPH_WIDTH  (9)
 #define GLYPH_HEIGHT (16)
 
-extern struct global_state global;
+extern struct toolkit toolkit;
 
 struct window *window_create(const char *title, int width, int height);
 

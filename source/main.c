@@ -3,7 +3,7 @@
 #include "panel.h"
 #include "platform.h"
 
-struct global_state global;
+struct toolkit toolkit;
 
 int main() {
     platform_initialize();

@@ -6,11 +6,11 @@
 #include "rectangle.h"
 
 void update() {
-    for (uintptr_t i = 0; i < global.window_count; ++i) {
-        struct window *window = global.windows[i];
+    for (uintptr_t i = 0; i < toolkit.window_count; ++i) {
+        struct window *window = toolkit.windows[i];
         if (__element_destroy_now(&window->element)) {
-            global.windows[i] = global.windows[global.window_count - 1];
-            --global.window_count;
+            toolkit.windows[i] = toolkit.windows[toolkit.window_count - 1];
+            --toolkit.window_count;
             --i;
         } else if (rectangle_valid(window->update_region)) {
             struct painter painter;
@@ -133,9 +133,9 @@ void string_copy(char **destination, size_t *destination_bytes, const char *sour
 }
 
 struct window *__find_window(Window window) {
-    for (uintptr_t i = 0; i < global.window_count; ++i) {
-        if (global.windows[i]->window == window) {
-            return global.windows[i];
+    for (uintptr_t i = 0; i < toolkit.window_count; ++i) {
+        if (toolkit.windows[i]->window == window) {
+            return toolkit.windows[i];
         }
     }
     return NULL;
@@ -143,9 +143,9 @@ struct window *__find_window(Window window) {
 
 #if PLATFORM_LINUX
 void platform_initialize() {
-    global.display = XOpenDisplay(NULL);
-    global.visual = XDefaultVisual(global.display, 0);
-    global.window_closed_id = XInternAtom(global.display, "WM_DELETE_WINDOW", 0);
+    toolkit.display = XOpenDisplay(NULL);
+    toolkit.visual = XDefaultVisual(toolkit.display, 0);
+    toolkit.window_closed_id = XInternAtom(toolkit.display, "WM_DELETE_WINDOW", 0);
 }
 
 struct window *window_create(const char *title, int width, int height) {
@@ -153,26 +153,26 @@ struct window *window_create(const char *title, int width, int height) {
     struct window *window = (struct window *) element_create(sizeof(struct window), NULL, 0, window_message);
     window->hovered = &window->element;
     window->element.window = window;
-    global.window_count++;
-    global.windows = realloc(global.windows, sizeof(struct window *) * global.window_count);
-    global.windows[global.window_count - 1] = window;
+    toolkit.window_count++;
+    toolkit.windows = realloc(toolkit.windows, sizeof(struct window *) * toolkit.window_count);
+    toolkit.windows[toolkit.window_count - 1] = window;
 
     XSetWindowAttributes attributes = {};
-    window->window = XCreateWindow(global.display, DefaultRootWindow(global.display), 0, 0, width, height, 0, 0, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
-    XStoreName(global.display, window->window, title);
-    XSelectInput(global.display, window->window, SubstructureNotifyMask | SubstructureNotifyMask | ExposureMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask | StructureNotifyMask | EnterWindowMask | LeaveWindowMask | ButtonMotionMask | KeymapStateMask | FocusChangeMask | PropertyChangeMask);
-    XMapRaised(global.display, window->window);
-    XSetWMProtocols(global.display, window->window, &global.window_closed_id, 1);
-    window->image = XCreateImage(global.display, global.visual, 24, ZPixmap, 0, NULL, 10, 10, 32, 0);
+    window->window = XCreateWindow(toolkit.display, DefaultRootWindow(toolkit.display), 0, 0, width, height, 0, 0, InputOutput, CopyFromParent, CWOverrideRedirect, &attributes);
+    XStoreName(toolkit.display, window->window, title);
+    XSelectInput(toolkit.display, window->window, SubstructureNotifyMask | SubstructureNotifyMask | ExposureMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask | StructureNotifyMask | EnterWindowMask | LeaveWindowMask | ButtonMotionMask | KeymapStateMask | FocusChangeMask | PropertyChangeMask);
+    XMapRaised(toolkit.display, window->window);
+    XSetWMProtocols(toolkit.display, window->window, &toolkit.window_closed_id, 1);
+    window->image = XCreateImage(toolkit.display, toolkit.visual, 24, ZPixmap, 0, NULL, 10, 10, 32, 0);
     return window;
 }
 
 void window_end_paint(struct window *window, struct painter *painter) {
     (void) painter;
     XPutImage(
-        global.display,
+        toolkit.display,
         window->window,
-        DefaultGC(global.display, 0),
+        DefaultGC(toolkit.display, 0),
         window->image,
         window->update_region.left,
         window->update_region.top,
@@ -251,13 +251,13 @@ int message_loop() {
     update();
     while (true) {
         XEvent event;
-        XNextEvent(global.display, &event);
-        if (event.type == ClientMessage && (Atom) event.xclient.data.l[0] == global.window_closed_id) {
+        XNextEvent(toolkit.display, &event);
+        if (event.type == ClientMessage && (Atom) event.xclient.data.l[0] == toolkit.window_closed_id) {
             return 0;
         } else if (event.type == Expose) {
             struct window *window = __find_window(event.xexpose.window);
             if (!window) continue;
-            XPutImage(global.display, window->window, DefaultGC(global.display, 0), window->image, 0, 0, 0, 0, window->width, window->height);
+            XPutImage(toolkit.display, window->window, DefaultGC(toolkit.display, 0), window->image, 0, 0, 0, 0, window->width, window->height);
         } else if (event.type == ConfigureNotify) {
             struct window *window = __find_window(event.xconfigure.window);
             if (!window) continue;
