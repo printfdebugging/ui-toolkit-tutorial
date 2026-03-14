@@ -1,6 +1,8 @@
 #include "element.h"
 #include "platform.h"
 
+#include <string.h>
+
 struct element *element_create(size_t bytes, struct element *parent, uint32_t flags, message_handler handler) {
     struct element *element = (struct element *) calloc(1, bytes);
     element->flags = flags;
@@ -27,6 +29,8 @@ int element_empty_message_handler(struct element *element, enum message message,
 }
 
 int element_message(struct element *element, enum message message, int di, void *dp) {
+    if (message != MESSAGE_DESTROY && (element->flags & ELEMENT_DESTROY))
+        return 0;
     if (element->user_message_handler) {
         int result = element->user_message_handler(element, message, di, dp);
         if (result) return result;
@@ -37,7 +41,6 @@ int element_message(struct element *element, enum message message, int di, void 
     return 0;
 }
 
-// what does this exactly do?
 void element_move(struct element *element, struct rectangle bounds, bool always_layout) {
     struct rectangle old_clip = element->clip;
     element->clip = rectangle_intersection(element->parent->clip, bounds);
@@ -72,4 +75,48 @@ void element_repaint(struct element *element, struct rectangle *region) {
             element->window->update_region = r;
         }
     }
+}
+
+void element_destroy(struct element *element) {
+    if (element->flags & ELEMENT_DESTROY) {
+        return;
+    }
+
+    element->flags |= ELEMENT_DESTROY;
+    struct element *ancestor = element->parent;
+    while (ancestor) {
+        ancestor->flags |= ELEMENT_DESTROY_DESCENDENT;
+        ancestor = ancestor->parent;
+    }
+
+    for (uintptr_t i = 0; i < element->child_count; ++i) {
+        element_destroy(element->children[i]);
+    }
+}
+
+bool __element_destroy_now(struct element *element) {
+    if (element->flags & ELEMENT_DESTROY_DESCENDENT) {
+        element->flags &= ~ELEMENT_DESTROY_DESCENDENT;
+        for (uintptr_t i = 0; i < element->child_count; ++i) {
+            if (__element_destroy_now(element->children[i])) {
+                memmove(&element->children[i], &element->children[i + 1], sizeof(struct element *) * (element->child_count - i - 1));
+                --element->child_count;
+                --i;
+            }
+        }
+    }
+
+    if (element->flags & ELEMENT_DESTROY) {
+        element_message(element, MESSAGE_DESTROY, 0, 0);
+        if (element->window->pressed == element)
+            __window_set_pressed(element->window, NULL, 0);
+        if (element->window->hovered == element)
+            element->window->hovered = &element->window->element;
+
+        free(element->children);
+        free(element);
+        return true;
+    }
+
+    return false;
 }

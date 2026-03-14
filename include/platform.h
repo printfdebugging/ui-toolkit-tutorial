@@ -60,6 +60,9 @@ struct global_state {
 #endif
 };
 
+#define GLYPH_WIDTH  (9)
+#define GLYPH_HEIGHT (16)
+
 extern struct global_state global;
 
 struct window *window_create(const char *title, int width, int height);
@@ -74,7 +77,7 @@ void window_input_event(struct window *window, enum message message, int di, voi
 
 /* `element` - is null if the mouse button is not being pressed
  * `button`  - the button that went up or down. */
-void window_set_pressed(struct window *window, struct element *element, int button);
+void __window_set_pressed(struct window *window, struct element *element, int button);
 
 void string_copy(char **destination, size_t *destination_bytes, const char *source, ptrdiff_t source_bytes);
 

@@ -9,8 +9,15 @@ struct label *label_create(struct element *parent, uint32_t flags, const char *t
 
 int label_message(struct element *element, enum message message, int di, void *dp) {
     struct label *label = (struct label *) element;
-    if (message == MESSAGE_PAINT)
+    if (message == MESSAGE_PAINT) {
         draw_string((struct painter *) dp, element->bounds, label->text, label->text_bytes, 0x000000, element->flags & LABEL_CENTER);
+    } else if (message == MESSAGE_GET_HEIGHT) {
+        return GLYPH_HEIGHT;
+    } else if (message == MESSAGE_GET_WIDTH) {
+        return GLYPH_WIDTH * label->text_bytes;
+    } else if (message == MESSAGE_DESTROY) {
+        free(label->text);
+    }
     return 0;
 }
 

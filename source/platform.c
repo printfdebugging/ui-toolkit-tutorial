@@ -8,7 +8,11 @@
 void update() {
     for (uintptr_t i = 0; i < global.window_count; ++i) {
         struct window *window = global.windows[i];
-        if (rectangle_valid(window->update_region)) {
+        if (__element_destroy_now(&window->element)) {
+            global.windows[i] = global.windows[global.window_count - 1];
+            --global.window_count;
+            --i;
+        } else if (rectangle_valid(window->update_region)) {
             struct painter painter;
             painter.bits = window->bits;
             painter.width = window->width;
@@ -56,9 +60,6 @@ void draw_rectangle(struct painter *painter, struct rectangle r, uint32_t color,
 }
 
 /* clang-format off */
-#define GLYPH_WIDTH  (9)
-#define GLYPH_HEIGHT (16)
-
 const uint64_t font[] = {
 	0x0000000000000000UL, 0x0000000000000000UL, 0xBD8181A5817E0000UL, 0x000000007E818199UL, 0xC3FFFFDBFF7E0000UL, 0x000000007EFFFFE7UL, 0x7F7F7F3600000000UL, 0x00000000081C3E7FUL, 
 	0x7F3E1C0800000000UL, 0x0000000000081C3EUL, 0xE7E73C3C18000000UL, 0x000000003C1818E7UL, 0xFFFF7E3C18000000UL, 0x000000003C18187EUL, 0x3C18000000000000UL, 0x000000000000183CUL, 
@@ -194,13 +195,13 @@ void window_input_event(struct window *window, enum message message, int di, voi
                 element_message(window->pressed, MESSAGE_CLICKED, di, dp);
             }
             element_message(window->pressed, MESSAGE_LEFT_UP, di, dp);
-            window_set_pressed(window, NULL, 1);
+            __window_set_pressed(window, NULL, 1);
         } else if (message == MESSAGE_MIDDLE_UP && window->pressed_button == 2) {
             element_message(window->pressed, MESSAGE_MIDDLE_UP, di, dp);
-            window_set_pressed(window, NULL, 2);
+            __window_set_pressed(window, NULL, 2);
         } else if (message == MESSAGE_RIGHT_UP && window->pressed_button == 3) {
             element_message(window->pressed, MESSAGE_RIGHT_UP, di, dp);
-            window_set_pressed(window, NULL, 3);
+            __window_set_pressed(window, NULL, 3);
         }
     }
 
@@ -218,13 +219,13 @@ void window_input_event(struct window *window, enum message message, int di, voi
         if (message == MESSAGE_MOUSE_MOVE) {
             element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
         } else if (message == MESSAGE_LEFT_DOWN) {
-            window_set_pressed(window, hovered, 1);
+            __window_set_pressed(window, hovered, 1);
             element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
         } else if (message == MESSAGE_MIDDLE_DOWN) {
-            window_set_pressed(window, hovered, 2);
+            __window_set_pressed(window, hovered, 2);
             element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
         } else if (message == MESSAGE_RIGHT_DOWN) {
-            window_set_pressed(window, hovered, 3);
+            __window_set_pressed(window, hovered, 3);
             element_message(hovered, MESSAGE_MOUSE_MOVE, di, dp);
         }
 
@@ -238,7 +239,7 @@ void window_input_event(struct window *window, enum message message, int di, voi
     update();
 }
 
-void window_set_pressed(struct window *window, struct element *element, int button) {
+void __window_set_pressed(struct window *window, struct element *element, int button) {
     struct element *previous = window->pressed;
     window->pressed = element;
     window->pressed_button = button;

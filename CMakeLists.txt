@@ -20,6 +20,7 @@ add_executable(${APPLICATION}
     source/element.c
     source/button.c
     source/label.c
+    source/panel.c
     source/platform.c
     source/rectangle.c
 )

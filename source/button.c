@@ -19,6 +19,12 @@ int button_message(struct element *element, enum message message, int di, void *
         draw_string(painter, element->bounds, button->text, button->text_bytes, c1, true);
     } else if (message == MESSAGE_UPDATE) {
         element_repaint(element, NULL);
+    } else if (message == MESSAGE_GET_HEIGHT) {
+        return 25;
+    } else if (message == MESSAGE_GET_WIDTH) {
+        return 30 + GLYPH_WIDTH * button->text_bytes;
+    } else if (message == MESSAGE_DESTROY) {
+        free(button->text);
     }
     return 0;
 }
