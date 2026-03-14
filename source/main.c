@@ -15,6 +15,19 @@ struct panel *container;
 #define OBJECT_COUNTER        (1)
 #define PROPERTY_U32          (1)
 
+struct react_data {
+    const char *key;
+    union {
+        struct {
+            const char *prefix;
+        } u32_display;
+        struct {
+            uint32_t minimum, maximum;
+            int32_t click_delta;
+        } u32_button;
+    };
+};
+
 struct property {
     uint8_t type;
     char key[PROPERTY_KEY_MAX_SIZE + 1];
@@ -53,8 +66,7 @@ struct label *react_u32_display_create(
     const char *prefix
 );
 
-int react_u32_button_disable_message(struct element *element, enum message message, int di, void *dp);
-int react_u32_button_enable_message(struct element *element, enum message message, int di, void *dp);
+int react_u32_button_message(struct element *element, enum message message, int di, void *dp);
 int react_u32_display_message(struct element *element, enum message message, int di, void *dp);
 
 struct property object_read_any(struct object *object, const char *key);
@@ -170,32 +182,51 @@ struct button *react_u32_button_create(
     uint32_t maximum,
     int32_t click_delta
 ) {
-    struct button *button = button_create(parent, flags, label, -1);
-    int64_t result = click_delta + object_read_u32(selected_object(), key, 0);
-    bool disabled = result < minimum || result > maximum;
+    /* save the button data */
+    struct react_data *data = (struct react_data *) calloc(1, sizeof(struct react_data));
+    data->key = key;
+    data->u32_button.minimum = minimum;
+    data->u32_button.maximum = maximum;
+    data->u32_button.click_delta = click_delta;
 
-    button->element.user_message_handler = disabled ? react_u32_button_disable_message : react_u32_button_enable_message;
+    struct button *button = button_create(parent, flags, label, -1);
+    button->element.user_message_handler = react_u32_button_message;
+    button->element.context = data;
     return button;
 }
 
-int react_u32_button_disable_message(struct element *element, enum message message, int di, void *dp) {
-    if (message == MESSAGE_BUTTON_GET_COLOR)
-        *(uint32_t *) dp = 0xCCCCCC;
-    return 0;
-}
-
-int react_u32_button_enable_message(struct element *element, enum message message, int di, void *dp) {
-    return 0;
-}
-
 struct label *react_u32_display_create(struct element *parent, int flags, const char *key, const char *prefix) {
+    /* save the label data */
+    struct react_data *data = (struct react_data *) calloc(1, sizeof(struct react_data));
+    data->key = key;
+    data->u32_display.prefix = prefix;
+
     char buffer[64];
     snprintf(buffer, sizeof(buffer), "%s%d", prefix, object_read_u32(selected_object(), key, 0));
     struct label *label = label_create(parent, flags, buffer, -1);
     label->element.user_message_handler = react_u32_display_message;
+    label->element.context = data;
     return label;
 }
 
 int react_u32_display_message(struct element *element, enum message message, int di, void *dp) {
+    struct react_data *data = (struct react_data *) element->context;
+    if (message == MESSAGE_DESTROY) {
+        free(data);
+    }
+
+    return 0;
+}
+
+int react_u32_button_message(struct element *element, enum message message, int di, void *dp) {
+    struct react_data *data = (struct react_data *) element->context;
+    if (message == MESSAGE_DESTROY) {
+        free(data);
+    } else if (message == MESSAGE_BUTTON_GET_COLOR) {
+        int64_t result = data->u32_button.click_delta + object_read_u32(selected_object(), data->key, 0);
+        if (result < data->u32_button.minimum || result > data->u32_button.maximum) {
+            *(uint32_t *) dp = 0xCCCCCC;
+        }
+    }
     return 0;
 }
