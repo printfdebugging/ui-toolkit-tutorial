@@ -6,8 +6,6 @@
 
 #include <stdio.h>
 
-struct toolkit toolkit;
-
 int count;
 struct label *countlabel;
 struct panel *container;

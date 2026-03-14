@@ -50,20 +50,8 @@ struct window {
 #endif
 };
 
-struct toolkit {
-    struct window **windows;
-    uint64_t window_count;
-#ifdef PLATFORM_LINUX
-    Display *display;
-    Visual *visual;
-    Atom window_closed_id;
-#endif
-};
-
 #define GLYPH_WIDTH  (9)
 #define GLYPH_HEIGHT (16)
-
-extern struct toolkit toolkit;
 
 struct window *window_create(const char *title, int width, int height);
 

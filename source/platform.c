@@ -5,6 +5,18 @@
 #include "element.h"
 #include "rectangle.h"
 
+struct toolkit {
+    struct window **windows;
+    uint64_t window_count;
+#ifdef PLATFORM_LINUX
+    Display *display;
+    Visual *visual;
+    Atom window_closed_id;
+#endif
+};
+
+static struct toolkit toolkit;
+
 void update() {
     for (uintptr_t i = 0; i < toolkit.window_count; ++i) {
         struct window *window = toolkit.windows[i];
