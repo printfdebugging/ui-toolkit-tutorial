@@ -51,6 +51,14 @@ struct {
 
 #define STEP_SET_PROPERTY (1)
 
+/* note that there are a lot of these flags which are basically
+ * numbers or bitflags. it's important to keep them documented
+ * somewhere as to which one is passed as which argument to which
+ * function. */
+#define STEP_APPLY_NORMAL (0)
+#define STEP_APPLY_UNDO   (1)
+#define STEP_APPLY_REDO   (2)
+
 struct step {
     int type;
     uint64_t object_id;
@@ -59,8 +67,10 @@ struct step {
     };
 };
 
+struct step *undo_stack, *redo_stack;
+
 void step_free(struct step step);
-void step_apply(struct step step, struct element *update_excluded);
+void step_apply(struct step step, struct element *update_excluded, int mode);
 
 uint64_t allocator_object_id;
 uint64_t selected_object_id;
@@ -103,6 +113,28 @@ int button_disabled_message(struct element *element, enum message message, int d
 
 void populate();
 
+#define BUTTON_HANDLE_CLICK_PROLOGUE(name)                                      \
+    int name(struct element *element, enum message message, int di, void *dp) { \
+        if (message == MESSAGE_CLICKED) {
+#define BUTTON_HANDLE_CLICK_EPILOGUE() \
+    }                                  \
+    return 0;                          \
+    }
+
+BUTTON_HANDLE_CLICK_PROLOGUE(button_undo_message) {
+    if (arrlen(undo_stack)) {
+        step_apply(arrpop(undo_stack), NULL, STEP_APPLY_UNDO);
+    }
+}
+BUTTON_HANDLE_CLICK_EPILOGUE()
+
+BUTTON_HANDLE_CLICK_PROLOGUE(button_redo_message) {
+    if (arrlen(redo_stack)) {
+        step_apply(arrpop(redo_stack), NULL, STEP_APPLY_REDO);
+    }
+}
+BUTTON_HANDLE_CLICK_EPILOGUE()
+
 int main() {
     platform_initialize();
     struct window *window = window_create("OpenGL", 400, 120);
@@ -126,6 +158,11 @@ int main() {
     struct panel *panel = panel_create(&window->element, PANEL_GREY);
     panel->border = rectangle_make(10, 10, 10, 10);
     panel->gap = 15;
+
+    struct panel *row = panel_create(&panel->element, ELEMENT_H_FILL | PANEL_HORIZONTAL);
+    label_create(&row->element, 0, "Controls: ", -1);
+    button_create(&row->element, 0, "Undo", -1)->element.user_message_handler = button_undo_message;
+    button_create(&row->element, 0, "Redo", -1)->element.user_message_handler = button_redo_message;
 
     container = panel_create(&panel->element, ELEMENT_H_FILL | ELEMENT_V_FILL);
     populate();
@@ -186,11 +223,20 @@ void object_free(struct object object) {
 }
 
 void document_free() {
+    for (int i = 0; i < arrlen(undo_stack); ++i) {
+        step_free(undo_stack[i]);
+    }
+    for (int i = 0; i < arrlen(redo_stack); ++i) {
+        step_free(redo_stack[i]);
+    }
     for (int i = 0; i < hmlen(objects); ++i) {
         object_free(objects[i].value);
     }
+
     hmfree(objects);
     arrfree(react_elements);
+    arrfree(undo_stack);
+    arrfree(redo_stack);
 }
 
 struct button *react_u32_button_create(
@@ -257,7 +303,7 @@ int react_u32_button_message(struct element *element, enum message message, int 
         step.property.u32 = data->u32_button.click_delta + object_read_u32(selected_object(), data->key, 0);
 
         if (step.property.u32 >= data->u32_button.minimum && step.property.u32 <= data->u32_button.maximum) {
-            step_apply(step, NULL);
+            step_apply(step, NULL, STEP_APPLY_NORMAL);
         }
 
     } else if (message == MESSAGE_DESTROY) {
@@ -290,7 +336,7 @@ void step_free(struct step step) {
     }
 }
 
-void step_apply(struct step step, struct element *update_excluded) {
+void step_apply(struct step step, struct element *update_excluded, int mode) {
     bool changed_selected_object = false;
     if (selected_object_id != step.object_id) {
         selected_object_id = step.object_id;
@@ -299,8 +345,22 @@ void step_apply(struct step step, struct element *update_excluded) {
 
     struct object *object = selected_object();
     const char *update_key = NULL;
+    struct step reverse = { 0 };
     if (step.type == STEP_SET_PROPERTY) {
         update_key = step.property.key;
+
+        reverse = step;
+        reverse.property = object_read_any(object, step.property.key);
+        if (mode == STEP_APPLY_NORMAL) {
+            for (int i = 0; i < arrlen(redo_stack); ++i) step_free(redo_stack[i]);
+            arrfree(redo_stack);
+            arrput(undo_stack, reverse);
+        } else if (mode == STEP_APPLY_UNDO) {
+            arrput(redo_stack, reverse);
+        } else if (mode == STEP_APPLY_REDO) {
+            arrput(undo_stack, reverse);
+        }
+
         bool found = false;
         for (int i = 0; i < arrlen(object->properties); ++i) {
             if (0 == strcmp(object->properties[i].key, step.property.key)) {
