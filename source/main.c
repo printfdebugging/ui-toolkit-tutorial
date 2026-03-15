@@ -135,6 +135,83 @@ BUTTON_HANDLE_CLICK_PROLOGUE(button_redo_message) {
 }
 BUTTON_HANDLE_CLICK_EPILOGUE()
 
+BUTTON_HANDLE_CLICK_PROLOGUE(button_save_message) {
+    FILE *file = fopen(ASSETS_DIR "tutorial.dat", "wb");
+
+    /* save the object id allocator */
+    fwrite(&allocator_object_id, 1, sizeof(uint64_t), file);
+
+    /* save the number of objects in the document */
+    uint32_t object_count = hmlenu(objects);
+    fwrite(&object_count, 1, sizeof(uint32_t), file);
+
+    /* for each object */
+    for (int i = 0; i < hmlen(objects); ++i) {
+        fwrite(&objects[i].key, 1, sizeof(uint64_t), file);
+        uint32_t type = objects[i].value.type;
+        fwrite(&type, 1, sizeof(uint32_t), file);
+        uint32_t property_count = arrlen(objects[i].value.properties);
+        fwrite(&property_count, 1, sizeof(uint32_t), file);
+
+        for (uint32_t j = 0; j < property_count; ++j) {
+            fwrite(&objects[i].value.properties[j].type, 1, sizeof(uint8_t), file);
+            fwrite(&objects[i].value.properties[j].key, 1, PROPERTY_KEY_MAX_SIZE + 1, file);
+            if (objects[i].value.properties[j].type == PROPERTY_U32) {
+                fwrite(&objects[i].value.properties[j].u32, 1, sizeof(uint32_t), file);
+            } else {
+            }
+        }
+    }
+
+    fclose(file);
+}
+BUTTON_HANDLE_CLICK_EPILOGUE()
+
+BUTTON_HANDLE_CLICK_PROLOGUE(button_load_message) {
+    FILE *file = fopen(ASSETS_DIR "tutorial.dat", "rb");
+    if (!file) return 0;
+    document_free();
+
+    /* load the object id allocator. */
+    fread(&allocator_object_id, 1, sizeof(uint64_t), file);
+
+    /* load the number of objects in the file. */
+    uint32_t object_count = 0;
+    fread(&object_count, 1, sizeof(uint32_t), file);
+
+    for (uint32_t i = 0; i < object_count; ++i) {
+        struct object object = {};
+        uint64_t id = 0;
+        uint32_t type = 0;
+        uint32_t property_count = 0;
+        fread(&id, 1, sizeof(uint64_t), file);
+        fread(&type, 1, sizeof(uint32_t), file);
+        fread(&property_count, 1, sizeof(uint32_t), file);
+
+        object.type = type;
+        for (uint32_t j = 0; j < property_count; ++j) {
+            struct property property = {};
+            fread(&property.type, 1, sizeof(property.type), file);
+            fread(&property.key, 1, PROPERTY_KEY_MAX_SIZE + 1, file);
+            property.key[PROPERTY_KEY_MAX_SIZE] = '\0';
+            if (property.type == PROPERTY_U32) {
+                fread(&property.u32, 1, sizeof(uint32_t), file);
+            } else {
+            }
+            arrput(object.properties, property);
+        }
+        hmput(objects, id, object);
+
+        if (type == OBJECT_COUNTER) {
+            selected_object_id = id;
+        }
+    }
+
+    fclose(file);
+    populate();
+}
+BUTTON_HANDLE_CLICK_EPILOGUE()
+
 int main() {
     platform_initialize();
     struct window *window = window_create("OpenGL", 400, 120);
@@ -163,6 +240,8 @@ int main() {
     label_create(&row->element, 0, "Controls: ", -1);
     button_create(&row->element, 0, "Undo", -1)->element.user_message_handler = button_undo_message;
     button_create(&row->element, 0, "Redo", -1)->element.user_message_handler = button_redo_message;
+    button_create(&row->element, 0, "Save", -1)->element.user_message_handler = button_save_message;
+    button_create(&row->element, 0, "Load", -1)->element.user_message_handler = button_load_message;
 
     container = panel_create(&panel->element, ELEMENT_H_FILL | ELEMENT_V_FILL);
     populate();
