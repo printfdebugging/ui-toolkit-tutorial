@@ -10,10 +10,13 @@
 #include <stdint.h>
 
 struct panel *container;
+struct element **react_elements;
 
 #define PROPERTY_KEY_MAX_SIZE (14)
 #define OBJECT_COUNTER        (1)
 #define PROPERTY_U32          (1)
+
+#define MESSAGE_PROPERTY_CHANGED (MESSAGE_USER + 1)
 
 struct react_data {
     const char *key;
@@ -46,6 +49,19 @@ struct {
     struct object value;
 } *objects;
 
+#define STEP_SET_PROPERTY (1)
+
+struct step {
+    int type;
+    uint64_t object_id;
+    union {
+        struct property property;
+    };
+};
+
+void step_free(struct step step);
+void step_apply(struct step step, struct element *update_excluded);
+
 uint64_t allocator_object_id;
 uint64_t selected_object_id;
 
@@ -68,6 +84,7 @@ struct label *react_u32_display_create(
 
 int react_u32_button_message(struct element *element, enum message message, int di, void *dp);
 int react_u32_display_message(struct element *element, enum message message, int di, void *dp);
+void react_update(struct element *exclude, const char *key);
 
 struct property object_read_any(struct object *object, const char *key);
 uint32_t object_read_u32(struct object *object, const char *key, uint32_t default_value);
@@ -119,6 +136,7 @@ int main() {
 }
 
 void populate() {
+    arrfree(react_elements);
     for (uintptr_t i = 0; i < container->element.child_count; ++i)
         element_destroy(container->element.children[i]);
 
@@ -131,6 +149,7 @@ void populate() {
     } else {
     }
 
+    react_update(NULL, NULL);
     element_message(&container->element, MESSAGE_LAYOUT, 0, 0);
     element_repaint(&container->element, NULL);
 }
@@ -171,6 +190,7 @@ void document_free() {
         object_free(objects[i].value);
     }
     hmfree(objects);
+    arrfree(react_elements);
 }
 
 struct button *react_u32_button_create(
@@ -192,6 +212,7 @@ struct button *react_u32_button_create(
     struct button *button = button_create(parent, flags, label, -1);
     button->element.user_message_handler = react_u32_button_message;
     button->element.context = data;
+    arrput(react_elements, &button->element);
     return button;
 }
 
@@ -201,18 +222,25 @@ struct label *react_u32_display_create(struct element *parent, int flags, const 
     data->key = key;
     data->u32_display.prefix = prefix;
 
-    char buffer[64];
-    snprintf(buffer, sizeof(buffer), "%s%d", prefix, object_read_u32(selected_object(), key, 0));
-    struct label *label = label_create(parent, flags, buffer, -1);
+    struct label *label = label_create(parent, flags, NULL, 0);
     label->element.user_message_handler = react_u32_display_message;
     label->element.context = data;
+    arrput(react_elements, &label->element);
     return label;
 }
 
 int react_u32_display_message(struct element *element, enum message message, int di, void *dp) {
     struct react_data *data = (struct react_data *) element->context;
+    struct label *label = (struct label *) element;
+
     if (message == MESSAGE_DESTROY) {
         free(data);
+
+    } else if (message == MESSAGE_PROPERTY_CHANGED) {
+        char buffer[64];
+        snprintf(buffer, sizeof(buffer), "%s%d", data->u32_display.prefix, object_read_u32(selected_object(), data->key, 0));
+        label_set_content(label, buffer, -1);
+        element_repaint(element, NULL);
     }
 
     return 0;
@@ -220,13 +248,77 @@ int react_u32_display_message(struct element *element, enum message message, int
 
 int react_u32_button_message(struct element *element, enum message message, int di, void *dp) {
     struct react_data *data = (struct react_data *) element->context;
-    if (message == MESSAGE_DESTROY) {
+    if (message == MESSAGE_CLICKED) {
+        struct step step = { 0 };
+        step.type = STEP_SET_PROPERTY;
+        step.object_id = selected_object_id;
+        step.property.type = PROPERTY_U32;
+        strcpy(step.property.key, data->key);
+        step.property.u32 = data->u32_button.click_delta + object_read_u32(selected_object(), data->key, 0);
+
+        if (step.property.u32 >= data->u32_button.minimum && step.property.u32 <= data->u32_button.maximum) {
+            step_apply(step, NULL);
+        }
+
+    } else if (message == MESSAGE_DESTROY) {
         free(data);
     } else if (message == MESSAGE_BUTTON_GET_COLOR) {
         int64_t result = data->u32_button.click_delta + object_read_u32(selected_object(), data->key, 0);
         if (result < data->u32_button.minimum || result > data->u32_button.maximum) {
             *(uint32_t *) dp = 0xCCCCCC;
         }
+    } else if (message == MESSAGE_PROPERTY_CHANGED) {
+        element_repaint(element, NULL);
     }
     return 0;
+}
+
+void react_update(struct element *exclude, const char *key) {
+    for (int i = 0; i < arrlen(react_elements); ++i) {
+        struct react_data *data = (struct react_data *) react_elements[i]->context;
+        if (react_elements[i] == exclude) continue;
+        if (key && strcmp(data->key, key)) continue;
+        element_message(react_elements[i], MESSAGE_PROPERTY_CHANGED, 0, NULL);
+    }
+}
+
+void step_free(struct step step) {
+    if (step.type == STEP_SET_PROPERTY) {
+        /* todo: see what's going on here */
+        property_free(step.property);
+    } else {
+    }
+}
+
+void step_apply(struct step step, struct element *update_excluded) {
+    bool changed_selected_object = false;
+    if (selected_object_id != step.object_id) {
+        selected_object_id = step.object_id;
+        changed_selected_object = true;
+    }
+
+    struct object *object = selected_object();
+    const char *update_key = NULL;
+    if (step.type == STEP_SET_PROPERTY) {
+        update_key = step.property.key;
+        bool found = false;
+        for (int i = 0; i < arrlen(object->properties); ++i) {
+            if (0 == strcmp(object->properties[i].key, step.property.key)) {
+                object->properties[i] = step.property;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            arrput(object->properties, step.property);
+        }
+    } else {
+    }
+
+    if (changed_selected_object) {
+        populate();
+    } else {
+        react_update(update_excluded, update_key);
+    }
 }
